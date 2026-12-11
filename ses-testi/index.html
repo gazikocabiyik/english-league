@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ses tanıma deneme</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: bir oyun kartı; çocuk için sıcak, öğretmen için açık
+IDEA: elde tutulan görev kartı destesi, her kart bir sahne
+PICTURE: kartın üstünde büyük sahne resmi, altında söylenecek cümle
+COLOUR and TYPE: koyu mürekkep mavisi zemin, krem kart, mandalina vurgu; Baloo 2 + Nunito
+LAYOUT: telefon önce, tek sütun, en altta büyük mikrofon düğmesi
+*/
+:root{color-scheme:light dark;--bg:light-dark(#163a5f,#0c1f33);--card:light-dark(#fff8ec,#1b2f45);--ink:light-dark(#1b2433,#eef2f7);--soft:light-dark(#5b6677,#a9b6c6);--acc:#ff8a1f;--ok:#1f9d55;--bad:#d63c3c;--line:light-dark(#e8dcc6,#2c4560)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h1{font-size:32px;color:#fff}h2{font-size:26px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dbe7f3;margin-bottom:12px;font-weight:700}
+.bar{height:10px;background:rgba(255,255,255,.18);border-radius:9px;overflow:hidden;flex:1}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .3s}
+.card{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+.scene{font-size:96px;line-height:1;text-align:center;padding:18px 0 8px;filter:drop-shadow(0 6px 0 rgba(0,0,0,.08))}
+.say{font-family:"Baloo 2",sans-serif;font-size:27px;font-weight:800;text-align:center;line-height:1.15;margin:6px 0 4px}
+.hint{color:var(--soft);font-size:15px;text-align:center;margin:0}
+.warn{display:inline-block;background:#ffe3c2;color:#7a3b00;border-radius:8px;padding:2px 10px;font-size:14px;font-weight:700}
+.center{text-align:center}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:48px;padding:10px 18px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.mic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:72px;font-size:21px;background:var(--acc);color:#2a1300;margin-top:18px;box-shadow:0 6px 0 #c25f00}
+.mic.on{background:var(--bad);color:#fff;box-shadow:0 6px 0 #8f2020;animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(.98)}}@media(prefers-reduced-motion:reduce){.mic.on{animation:none}.bar i{transition:none}}
+.ghost{background:transparent;color:var(--soft);border:2px solid var(--line)}
+.row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.row>*{flex:1}
+.live{min-height:28px;text-align:center;color:var(--soft);font-style:italic;margin-top:10px}
+.res{margin-top:14px;border-radius:14px;padding:12px 14px;border:2px solid var(--line)}
+.res.ok{border-color:var(--ok)}.res.bad{border-color:var(--bad)}
+.res b{display:block;font-size:18px}.res.ok b{color:var(--ok)}.res.bad b{color:var(--bad)}
+.res p{margin:4px 0 0;font-size:15px}
+.choice{display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:2px solid var(--line);margin-top:10px;font-weight:700}
+.choice[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.info{font-size:14px;color:var(--soft);margin-top:14px}
+.big{font-family:"Baloo 2",sans-serif;font-size:56px;font-weight:800;line-height:1;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.meter{height:8px;border-radius:6px;background:var(--line);overflow:hidden;min-width:60px}.meter i{display:block;height:100%;background:var(--ok)}
+input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:transparent;color:var(--ink);margin-top:8px}
+.hidden{display:none!important}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.stat{border:2px solid var(--line);border-radius:14px;padding:10px}.stat span{display:block;color:var(--soft);font-size:14px}.stat strong{font-family:"Baloo 2",sans-serif;font-size:30px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><span id="step">Ses testi</span><div class="bar"><i id="prog"></i></div></div>
+  <div id="app" class="card" aria-live="polite"><p>Yükleniyor…</p></div>
+</main>
+<script>
+{
+const CLOUD = { url: 'https://konumluxfjyisojbxbfe.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvbnVtbHV4Zmp5aXNvamJ4YmZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA1ODM1MDksImV4cCI6MjEwNjE1OTUwOX0.F9kTizAuBEdoTDd8myk5hhGXYzX2HEHFMlT1GTLZR0o', table: 'ses_testi' };
+
+// Her sahne: resim, aday cümleler (ilki doğru, diğerleri tipik Türk öğrenci hataları), söylenecek aday (t)
+const ITEMS = [
+  {pic:'🍎', c:['Can I have an apple, please?','Can I have apple, please?','Can I has an apple, please?','I want apple.'], t:0},
+  {pic:'💧', c:['Can I have some water, please?','Can I have a water, please?','Can I have some waters, please?','Give me water.'], t:0},
+  {pic:'🏥', c:['Where is the hospital?','Where is hospital?','Where are the hospital?','Where the hospital is?'], t:1},
+  {pic:'🚻', c:['Where is the toilet?','Where is toilet?','Where are the toilets is?','Where toilet?'], t:0},
+  {pic:'👩‍🍳', c:['My mother is a cook. She cooks every day.','My mother is a cook. He cooks every day.','My mother is a cook. She cook every day.','My mother is cook. She cooks every day.'], t:0},
+  {pic:'👨‍🏫', c:['My father is a teacher. He works at a school.','My father is a teacher. She works at a school.','My father is a teacher. He work at a school.','My father is teacher. He works in school.'], t:2},
+  {pic:'⚽', c:['I play football on Saturdays.','I play football in Saturdays.','I am play football on Saturdays.','I plays football on Saturdays.'], t:0},
+  {pic:'🎂', c:['My birthday is in May.','My birthday is on May.','My birthday is at May.','My birthday May.'], t:0},
+  {pic:'⏰', c:['I get up at seven o\'clock.','I get up in seven o\'clock.','I gets up at seven o\'clock.','I am get up at seven o\'clock.'], t:0},
+  {pic:'🐱', c:['She has a cat.','She have a cat.','He has a cat.','She has cat.'], t:1},
+  {pic:'🌧️', c:['It is raining today.','It raining today.','It is rain today.','It rains today.'], t:0},
+  {pic:'🚌', c:['I go to school by bus.','I go to school with bus.','I go school by bus.','I goes to school by bus.'], t:0},
+  {pic:'🎸', c:['He can play the guitar.','He can plays the guitar.','She can play the guitar.','He can play guitar.'], t:2},
+  {pic:'📚', c:['There are three books on the table.','There is three books on the table.','There are three book on the table.','There are three books in the table.'], t:0},
+  {pic:'🍕', c:['I would like a pizza, please.','I would like pizza, please.','I like a pizza, please.','I would likes a pizza, please.'], t:0},
+  {pic:'🏃', c:['He is running in the park.','He running in the park.','He is run in the park.','She is running in the park.'], t:0},
+  {pic:'😴', c:['I am tired.','I tired.','I am tiring.','I have tired.'], t:1},
+  {pic:'🎈', c:['How old are you?','How old you are?','How many old are you?','How old is you?'], t:0},
+  {pic:'🎬', c:['Let\'s go to the cinema.','Let\'s go cinema.','Let\'s going to the cinema.','Let\'s go at the cinema.'], t:0},
+  {pic:'☕', c:['Do you like coffee?','You like coffee?','Does you like coffee?','Do you likes coffee?'], t:3},
+];
+const HALF = 10;
+const app = document.getElementById('app'), stepEl = document.getElementById('step'), prog = document.getElementById('prog');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+// --- Cihaz bilgisi (yalnız tür ve tarayıcı adı, tam kimlik yok)
+const ua = navigator.userAgent;
+const device = /Android/i.test(ua) ? 'Android ' + ((ua.match(/Android\s([\d]+)/) || [])[1] || '') : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Diğer';
+const browser = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /EdgA?\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Diğer';
+
+// --- Eşleştirme: söyleneni en yakın aday cümleye bağla (kapalı seçenek)
+const NUM = {'0':'zero','1':'one','2':'two','3':'three','4':'four','5':'five','6':'six','7':'seven','8':'eight','9':'nine','10':'ten','11':'eleven','12':'twelve'};
+function norm(s) {
+  return String(s).toLowerCase().replace(/(\d{1,2})[:.]00/g, '$1 o\'clock').replace(/’/g, "'")
+    .replace(/\b(\d{1,2})\b/g, (m, d) => NUM[d] || d).replace(/o'clock|oclock/g, 'oclock')
+    .replace(/let's|lets/g, 'lets').replace(/[^a-z' ]+/g, ' ').replace(/'/g, '').trim().split(/\s+/).filter(Boolean);
+}
+function lev(a, b) {
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function wordDist(a, b) {
+  const d = Array.from({length: a.length + 1}, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    const x = a[i-1], y = b[j-1], sub = x === y ? 0 : Math.min(1, lev(x, y) / Math.max(x.length, y.length) * 1.4);
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + sub);
+  }
+  return d[a.length][b.length];
+}
+function match(heardList, cands) {
+  let best = { idx: -1, score: 0 }, second = 0;
+  heardList.forEach((h, k) => {
+    const hw = norm(h);
+    cands.forEach((c, i) => {
+      const cw = norm(c), s = (1 - wordDist(hw, cw) / Math.max(hw.length, cw.length, 1)) * (k ? 0.97 : 1);
+      if (s > best.score) { if (best.idx !== i) second = Math.max(second, best.score); best = { idx: i, score: s }; }
+      else if (i !== best.idx) second = Math.max(second, s);
+    });
+  });
+  if (best.score < 0.5) return { idx: -1, score: best.score };
+  return { ...best, margin: best.score - second };
+}
+
+// --- Bulut (Supabase REST, yalnız ekleme)
+const sid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36);
+async function send(row) {
+  try {
+    const r = await fetch(`${CLOUD.url}/rest/v1/${CLOUD.table}`, { method: 'POST', headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + CLOUD.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+    if (!r.ok) throw new Error(r.status);
+    state.saved++;
+  } catch (e) { state.unsaved++; }
+}
+
+// --- Akış
+const state = { i: 0, env: 'sessiz', results: [], saved: 0, unsaved: 0, attempt: 0 };
+let rec = null, listening = false;
+
+function setTop(label, pct) { stepEl.textContent = label; prog.style.width = pct + '%'; }
+
+function intro() {
+  setTop('Ses testi', 0);
+  if (!SR) {
+    app.innerHTML = `<h2>Bu tarayıcıda ses tanıma yok</h2><p>Bu telefon ya da tarayıcı (${esc(device)}, ${esc(browser)}) konuşmayı yazıya çeviremiyor. Android'de Chrome ile açmayı dene.</p><p class="info">Bu bilgi öğretmene isimsiz olarak iletildi.</p>`;
+    send({ session_id: sid, item: 0, supported: false, device, browser });
+    return;
+  }
+  app.innerHTML = `
+    <h2>İngilizce ses testi</h2>
+    <p>20 kısa cümle var. Her kartta bir resim ve bir cümle göreceksin. Mikrofona bas, cümleyi yüksek sesle söyle. Telefon ne duyduğunu gösterecek.</p>
+    <p>Bazı kartlarda cümle <span class="warn">bilerek hatalı</span>. Onları da yazıldığı gibi söyle: telefonun hatayı duyup duymadığını ölçüyoruz.</p>
+    <p><b>Şu an neredesin?</b></p>
+    <button class="choice" data-env="sessiz" aria-pressed="true">Sessiz bir yerdeyim</button>
+    <button class="choice" data-env="gurultulu" aria-pressed="false">Gürültülü bir yerdeyim (kalabalık, TV açık)</button>
+    <button class="mic" id="go">Başla</button>
+    <p class="info">Ses kaydedilmez, ismin sorulmaz. Telefonun ses tanıması (Android'de Google) sesini anında yazıya çevirir; biz yalnız sonucu, ortamı ve telefon türünü isimsiz olarak saklarız.</p>`;
+  app.querySelectorAll('.choice').forEach(b => b.onclick = () => { state.env = b.dataset.env; app.querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  document.getElementById('go').onclick = () => { state.firstEnv = state.env; card(); };
+}
+
+function card() {
+  const it = ITEMS[state.i], target = it.c[it.t];
+  state.attempt = 0;
+  setTop(`${state.i + 1} / ${ITEMS.length}`, state.i / ITEMS.length * 100);
+  app.innerHTML = `
+    <div class="scene" aria-hidden="true">${it.pic}</div>
+    ${it.t ? '<p class="center"><span class="warn">Bu cümle bilerek hatalı, aynen söyle</span></p>' : ''}
+    <p class="say" lang="en">${esc(target)}</p>
+    <p class="hint">Ortam: ${state.env === 'sessiz' ? 'sessiz' : 'gürültülü'}</p>
+    <div class="live" id="live" lang="en"></div>
+    <div id="out"></div>
+    <button class="mic" id="mic">🎤 Bas ve söyle</button>
+    <div class="row"><button class="ghost" id="skip">Atla</button></div>`;
+  document.getElementById('mic').onclick = () => listening ? stop() : listen();
+  document.getElementById('skip').onclick = () => { stop(); record({ heard: '', alts: [], chosen: null, ok: null, err: 'atlandi', ms: 0 }); next(); };
+}
+
+function listen() {
+  const it = ITEMS[state.i], mic = document.getElementById('mic'), live = document.getElementById('live'), out = document.getElementById('out');
+  out.innerHTML = ''; live.textContent = '';
+  rec = new SR();
+  rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false;
+  const t0 = performance.now(); let got = null, err = null;
+  rec.onresult = e => {
+    const r = e.results[e.results.length - 1];
+    live.textContent = Array.from(e.results).map(x => x[0].transcript).join(' ');
+    if (r.isFinal) got = Array.from(r).map(a => a.transcript);
+  };
+  rec.onerror = e => { err = e.error; };
+  rec.onend = () => {
+    listening = false; mic.classList.remove('on'); mic.textContent = '🎤 Tekrar dene';
+    const ms = Math.round(performance.now() - t0);
+    state.attempt++;
+    if (!got && live.textContent) got = [live.textContent];
+    if (!got) {
+      const msg = err === 'not-allowed' || err === 'service-not-allowed' ? 'Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin ver.' : err === 'network' ? 'İnternet bağlantısı yok ya da ses tanıma sunucusuna ulaşılamadı.' : err === 'no-speech' || !err ? 'Bir şey duyamadım. Telefona biraz daha yakın konuş.' : 'Ses tanıma hata verdi: ' + err;
+      out.innerHTML = `<div class="res bad"><b>Duyulmadı</b><p>${esc(msg)}</p></div>`;
+      record({ heard: '', alts: [], chosen: null, ok: false, err: err || 'no-speech', ms }, true);
+      return;
+    }
+    const m = match(got, it.c), ok = m.idx === it.t;
+    out.innerHTML = `<div class="res ${ok ? 'ok' : 'bad'}">
+      <b>${ok ? 'Doğru anlaşıldı' : m.idx < 0 ? 'Hiçbir cümleye benzemedi' : 'Başka cümle sanıldı'}</b>
+      <p>Telefonun duyduğu: <i lang="en">${esc(got[0])}</i></p>
+      ${m.idx >= 0 ? `<p>Eşlenen cümle: <i lang="en">${esc(it.c[m.idx])}</i></p>` : ''}</div>
+      <div class="row"><button class="mic" id="nx" style="margin-top:12px">Sonraki</button></div>`;
+    record({ heard: got[0], alts: got.slice(1), chosen: m.idx < 0 ? null : it.c[m.idx], ok, err: null, ms, score: Math.round(m.score * 100) });
+    document.getElementById('nx').onclick = next;
+  };
+  try { rec.start(); listening = true; mic.classList.add('on'); mic.textContent = '⏹ Dinliyorum… bitince bas'; }
+  catch (e) { out.innerHTML = `<div class="res bad"><b>Başlatılamadı</b><p>${esc(e.message)}</p></div>`; }
+}
+function stop() { if (rec && listening) { try { rec.stop(); } catch (e) {} } }
+
+function record(r, failed) {
+  const it = ITEMS[state.i];
+  const row = { session_id: sid, item: state.i + 1, target: it.c[it.t], target_is_error: it.t > 0, heard: r.heard, alts: r.alts, chosen: r.chosen, ok: r.ok, score: r.score ?? null, env: state.env, device, browser, err: r.err, ms: r.ms, attempt: state.attempt, supported: true };
+  if (state.attempt <= 1 || r.err === 'atlandi') state.results[state.i] = row; // ilk deneme sayılır
+  send(row);
+}
+
+function next() {
+  state.i++;
+  if (state.i === HALF) return halfway();
+  if (state.i >= ITEMS.length) return finish();
+  card();
+}
+
+function halfway() {
+  setTop(`${HALF} / ${ITEMS.length}`, 50);
+  const other = state.firstEnv === 'sessiz' ? 'gurultulu' : 'sessiz';
+  app.innerHTML = `<h2>Yarıyı geçtin</h2>
+    <p>Şimdi kalan 10 cümleyi ${other === 'gurultulu' ? '<b>gürültülü</b> bir yerde (kalabalık koridor, açık TV, arkadaşların konuşurken)' : '<b>sessiz</b> bir yerde'} söyle.</p>
+    <p><b>Şimdi neredesin?</b></p>
+    <button class="choice" data-env="sessiz" aria-pressed="${other === 'sessiz'}">Sessiz bir yerdeyim</button>
+    <button class="choice" data-env="gurultulu" aria-pressed="${other === 'gurultulu'}">Gürültülü bir yerdeyim</button>
+    <button class="mic" id="go">Devam</button>`;
+  state.env = other;
+  app.querySelectorAll('.choice').forEach(b => b.onclick = () => { state.env = b.dataset.env; app.querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  document.getElementById('go').onclick = card;
+}
+
+function finish() {
+  setTop('Bitti', 100);
+  const rs = state.results.filter(r => r && r.err !== 'atlandi'), ok = rs.filter(r => r.ok).length;
+  app.innerHTML = `<h2>Teşekkürler!</h2>
+    <p>Telefon ${rs.length} cümlenin <b>${ok}</b> tanesini doğru anladı.</p>
+    <p class="info">${state.unsaved ? 'Bazı sonuçlar öğretmene iletilemedi. Bu ekranın görüntüsünü alıp öğretmenine gösterebilirsin.' : 'Sonuçlar isimsiz olarak öğretmene iletildi.'}</p>
+    <table><thead><tr><th>#</th><th>Söylenen / duyulan</th><th class="n">Sonuç</th></tr></thead><tbody>
+    ${state.results.map((r, i) => r ? `<tr><td>${i + 1}</td><td lang="en">${esc(r.target)}<br><small>${esc(r.heard || '—')}</small></td><td class="n">${r.err === 'atlandi' ? 'atlandı' : r.ok ? '✓' : '✗'}</td></tr>` : '').join('')}
+    </tbody></table>
+    <div class="row"><button class="ghost" id="again">Baştan başla</button></div>`;
+  document.getElementById('again').onclick = () => location.reload();
+}
+
+// --- Öğretmen özeti (#ozet)
+async function summary() {
+  setTop('Öğretmen özeti', 100);
+  app.innerHTML = `<h2>Öğretmen özeti</h2><p>English League öğretmen hesabınla gir.</p>
+    <form id="lg"><input id="em" type="email" autocomplete="username" placeholder="E-posta" required><input id="pw" type="password" autocomplete="current-password" placeholder="Şifre" required><button class="mic" type="submit">Gir</button></form><p id="msg" class="info"></p>`;
+  const tok = sessionStorage.getItem('sesTok');
+  if (tok) return load(tok);
+  document.getElementById('lg').onsubmit = async e => {
+    e.preventDefault();
+    const msg = document.getElementById('msg'); msg.textContent = 'Giriş yapılıyor…';
+    try {
+      const r = await fetch(`${CLOUD.url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: CLOUD.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: document.getElementById('em').value, password: document.getElementById('pw').value }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error('E-posta ya da şifre hatalı.');
+      try { sessionStorage.setItem('sesTok', j.access_token); } catch (e) {}
+      load(j.access_token);
+    } catch (err) { msg.textContent = err.message; }
+  };
+}
+async function load(tok) {
+  app.innerHTML = '<p>Sonuçlar yükleniyor…</p>';
+  let rows;
+  try {
+    const r = await fetch(`${CLOUD.url}/rest/v1/${CLOUD.table}?select=*&order=created_at.asc&limit=5000`, { headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + tok } });
+    if (r.status === 401) { try { sessionStorage.removeItem('sesTok'); } catch (e) {} return summary(); }
+    if (!r.ok) throw new Error('Tablo okunamadı (' + r.status + '). Supabase kurulumu yapıldı mı?');
+    rows = await r.json();
+  } catch (e) { app.innerHTML = `<h2>Öğretmen özeti</h2><p>${esc(e.message)}</p>`; return; }
+  // ilk denemeler
+  const first = new Map(); rows.forEach(r => { if (r.item > 0) { const k = r.session_id + ':' + r.item; if (!first.has(k)) first.set(k, r); } });
+  const fr = [...first.values()].filter(r => r.err !== 'atlandi');
+  const sessions = new Set(rows.map(r => r.session_id));
+  const unsupported = rows.filter(r => r.supported === false).length;
+  const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
+  const grp = (key) => { const m = {}; fr.forEach(r => { const k = key(r); (m[k] ||= [0, 0]); m[k][1]++; if (r.ok) m[k][0]++; }); return m; };
+  const byEnv = grp(r => r.env === 'sessiz' ? 'Sessiz' : 'Gürültülü'), byDev = grp(r => (r.device || '?') + ' · ' + (r.browser || '?')), byKind = grp(r => r.target_is_error ? 'Bilerek hatalı cümle' : 'Doğru cümle');
+  const byItem = {}; fr.forEach(r => { (byItem[r.item] ||= { t: r.target, e: r.target_is_error, ok: 0, n: 0, wrong: [] }); byItem[r.item].n++; if (r.ok) byItem[r.item].ok++; else if (r.heard) byItem[r.item].wrong.push(r.heard); });
+  const tbl = (m) => Object.entries(m).map(([k, [a, b]]) => `<tr><td>${esc(k)}</td><td class="n">${a}/${b}</td><td class="n">${pct(a, b)}</td></tr>`).join('');
+  app.innerHTML = `<h2>Öğretmen özeti</h2>
+    <div class="stats"><div class="stat"><span>Katılan telefon</span><strong>${sessions.size}</strong></div><div class="stat"><span>Doğru anlaşılan (ilk deneme)</span><strong>${pct(fr.filter(r => r.ok).length, fr.length)}</strong></div><div class="stat"><span>Denenen cümle</span><strong>${fr.length}</strong></div><div class="stat"><span>Ses tanıması olmayan telefon</span><strong>${unsupported}</strong></div></div>
+    <h2 style="margin-top:18px;font-size:21px">Ortama göre</h2><table><tbody>${tbl(byEnv)}</tbody></table>
+    <h2 style="margin-top:18px;font-size:21px">Cümle türüne göre</h2><table><tbody>${tbl(byKind)}</tbody></table>
+    <h2 style="margin-top:18px;font-size:21px">Telefona göre</h2><table><tbody>${tbl(byDev)}</tbody></table>
+    <h2 style="margin-top:18px;font-size:21px">Cümle cümle</h2><table><thead><tr><th>#</th><th>Cümle ve yanlış duyulanlar</th><th class="n">Doğru</th></tr></thead><tbody>
+    ${Object.entries(byItem).map(([i, x]) => `<tr><td>${i}</td><td lang="en">${esc(x.t)}${x.e ? ' <span class="warn">hatalı</span>' : ''}${x.wrong.length ? '<br><small>' + x.wrong.slice(0, 5).map(esc).join(' · ') + '</small>' : ''}</td><td class="n">${pct(x.ok, x.n)}</td></tr>`).join('')}
+    </tbody></table>
+    <div class="row"><button class="ghost" id="rf">Yenile</button></div>`;
+  document.getElementById('rf').onclick = () => load(tok);
+}
+
+const route = () => location.hash === '#ozet' ? summary() : intro();
+window.addEventListener('hashchange', route);
+route();
+}
+</script>
+</body>
+</html>

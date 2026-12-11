@@ -37,6 +37,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.hostname.endsWith('supabase.co')) return; // bulut verisi hep canlı
+  if (url.pathname.includes('/ses-testi/')) return; // ses tanıma deneme sayfası hep canlı, hafızaya alınmaz
 
   if (url.origin === location.origin) {
     // Önce tahtanın hafızası, yoksa ağ (inen dosya da hafızaya eklenir)
