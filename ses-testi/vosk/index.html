@@ -159,7 +159,7 @@ function match(heardList, cands, keys = []) {
 const gram = cands => JSON.stringify(cands.map(c => c.toLowerCase().replace(/’/g, "'").replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim()).concat('[unk]'));
 
 // --- Bulut (Supabase REST, yalnız ekleme)
-const sid = 'vosk1-' + (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36);
+const sid = 'vk-' + (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36);
 async function send(row) {
   try {
     const r = await fetch(`${CLOUD.url}/rest/v1/${CLOUD.table}`, { method: 'POST', headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + CLOUD.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
