@@ -96,7 +96,7 @@ const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 // --- Cihaz bilgisi (yalnız tür ve tarayıcı adı, tam kimlik yok)
 const ua = navigator.userAgent;
-const device = /Android/i.test(ua) ? 'Android ' + ((ua.match(/Android\s([\d]+)/) || [])[1] || '') : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document) ? 'iOS' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Diğer';
+const device = /Android/i.test(ua) ? 'Android ' + ((ua.match(/Android\s([\d]+)/) || [])[1] || '') : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document) ? 'iOS ' + ((ua.match(/Version\/(\d+)/) || ua.match(/OS (\d+)_/) || [])[1] || '') : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'Diğer';
 const browser = /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /EdgA?\//.test(ua) ? 'Edge' : /OPR\/|Opera/.test(ua) ? 'Opera' : /Firefox|FxiOS/.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : 'Diğer';
 
 // --- Eşleştirme: söyleneni en yakın aday cümleye bağla (kapalı seçenek)
@@ -144,7 +144,7 @@ function match(heardList, cands, keys = []) {
 }
 
 // --- Bulut (Supabase REST, yalnız ekleme)
-const VER = 'v3'; // kayıtlarda tur ayırmak için oturum kimliğinin başına eklenir (ilk tur: önek yok)
+const VER = 'v4'; // kayıtlarda tur ayırmak için oturum kimliğinin başına eklenir (ilk tur: önek yok)
 const SAVE = 'sesIlerleme';
 const saved = (() => { try { return JSON.parse(sessionStorage.getItem(SAVE)); } catch (e) { return null; } })();
 const sid = saved && saved.sid || VER + '-' + (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36);
@@ -163,8 +163,17 @@ function keep() { try { sessionStorage.setItem(SAVE, JSON.stringify({ sid, i: st
 function forget() { try { sessionStorage.removeItem(SAVE); } catch (e) {} }
 // Tek tanıyıcı: iPhone her kartta yeni tanıyıcı açılınca ikincisini kesebiliyor
 function getRec() {
-  if (!rec) { rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false; }
+  rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false;
   return rec;
+}
+// iPhone'da bilinen Safari hatası: ilk dinlemeden sonra mikrofon açılıyor ama ses yazıya dönmüyor.
+// Sayfayı yenilemek mikrofonu geri getiriyor. Bu olunca her dinlemeden önce sayfayı yenileyip aynı karttan sürüyoruz.
+const IOS = /^iOS/.test(device);
+let usedThisLoad = false;
+const reloadMode = () => { try { return sessionStorage.getItem('sesYenile') === '1'; } catch (e) { return false; } };
+function reloadTo(msg) {
+  try { sessionStorage.setItem('sesYenile', '1'); sessionStorage.setItem('sesOto', msg || '1'); } catch (e) {}
+  keep(); location.reload();
 }
 
 function setTop(label, pct) { stepEl.textContent = label; prog.style.width = pct + '%'; }
@@ -207,13 +216,14 @@ function card() {
     <div id="out"></div>
     <button class="mic" id="mic">🎤 Bas ve söyle</button>
     <div class="row"><button class="ghost" id="skip">Atla</button></div>`;
-  document.getElementById('mic').onclick = () => { if (starting) return; listening ? stop() : listen(); };
+  document.getElementById('mic').onclick = () => { if (starting) return; if (listening) return stop(); if (IOS && reloadMode() && usedThisLoad) return reloadTo('hazir'); listen(); };
   document.getElementById('skip').onclick = () => { drop(); record({ heard: '', alts: [], chosen: null, ok: null, err: 'atlandi', ms: 0 }); next(); };
 }
 
 function listen() {
   const it = ITEMS[state.i], mic = document.getElementById('mic'), live = document.getElementById('live'), out = document.getElementById('out');
   out.innerHTML = ''; live.textContent = '';
+  usedThisLoad = true;
   const my = ++token, idx = state.i, r = getRec();
   const stale = () => my !== token || idx !== state.i;
   const t0 = performance.now(); let got = null, err = null, began = false, done = false;
@@ -231,7 +241,7 @@ function listen() {
   r.onerror = e => { ev('error:' + e.error); if (!stale()) err = e.error; };
   r.onend = () => { ev('end'); if (!stale()) end(); };
   // Bekçi: tanıyıcı hiç başlamazsa ya da bitmezse ekran "Dinliyorum"da kalmasın
-  timers.push(setTimeout(() => { if (!stale() && !done && !began) { err = err || 'takildi'; try { r.abort(); } catch (e) {} end(); } }, 4000));
+  timers.push(setTimeout(() => { if (!stale() && !done && !began) { err = err || 'takildi'; try { r.abort(); } catch (e) {} end(); } }, 12000));
   timers.push(setTimeout(() => { if (!stale() && !done) { try { r.stop(); } catch (e) {} timers.push(setTimeout(() => { if (!stale() && !done) { err = err || 'takildi'; end(); } }, 2000)); } }, 15000));
   function end() {
     if (done) return; done = true; timers.forEach(clearTimeout);
@@ -239,6 +249,14 @@ function listen() {
     listening = false; mic.classList.remove('on'); mic.textContent = '🎤 Tekrar dene';
     const ms = Math.round(performance.now() - t0);
     if (!got && live.textContent) got = [live.textContent];
+    const deaf = IOS && !got && evlog.some(x => x.startsWith('audio')) && !evlog.some(x => x.startsWith('speech@')) && (err === 'aborted' || err === 'no-speech' || err === 'takildi' || !err);
+    if (deaf) {
+      record({ heard: '', alts: evlog, chosen: null, ok: null, err: 'sagir', ms }, true);
+      out.innerHTML = `<div class="res bad"><b>Telefonun mikrofonu sustu</b><p>Sayfa kendini yeniliyor, aynı karttan devam edeceksin.</p></div>`;
+      mic.disabled = true;
+      setTimeout(() => reloadTo('sagir'), 1200);
+      return;
+    }
     if (!got && (err === 'aborted' || err === 'takildi')) {
       stuck++;
       out.innerHTML = stuck < 2
@@ -275,7 +293,7 @@ function drop() { token++; if (rec && listening) { try { rec.abort(); } catch (e
 function record(r, failed) {
   const it = ITEMS[state.i];
   const row = { session_id: sid, item: state.i + 1, target: it.c[it.t], target_is_error: it.t > 0, heard: r.heard, alts: r.alts, chosen: r.chosen, ok: r.ok, score: r.score ?? null, env: state.env, device, browser, err: r.err, ms: r.ms, attempt: state.attempt, supported: true };
-  if (r.err !== 'aborted' && r.err !== 'takildi' && (state.attempt <= 1 || r.err === 'atlandi')) state.results[state.i] = row; // ilk deneme sayılır
+  if (r.err !== 'aborted' && r.err !== 'takildi' && r.err !== 'sagir' && (state.attempt <= 1 || r.err === 'atlandi')) state.results[state.i] = row; // ilk deneme sayılır
   send(row);
 }
 
@@ -343,7 +361,7 @@ async function load(tok) {
     rows = await r.json();
   } catch (e) { app.innerHTML = `<h2>Öğretmen özeti</h2><p>${esc(e.message)}</p>`; return; }
   // ilk denemeler
-  const first = new Map(); rows.forEach(r => { if (r.item > 0 && r.err !== 'aborted' && r.err !== 'takildi') { const k = r.session_id + ':' + r.item; if (!first.has(k)) first.set(k, r); } });
+  const first = new Map(); rows.forEach(r => { if (r.item > 0 && r.err !== 'aborted' && r.err !== 'takildi' && r.err !== 'sagir') { const k = r.session_id + ':' + r.item; if (!first.has(k)) first.set(k, r); } });
   const fr = [...first.values()].filter(r => r.err !== 'atlandi');
   const sessions = new Set(rows.map(r => r.session_id));
   const unsupported = rows.filter(r => r.supported === false).length;
@@ -364,7 +382,15 @@ async function load(tok) {
   document.getElementById('rf').onclick = () => load(tok);
 }
 
-const route = () => location.hash === '#ozet' ? summary() : intro();
+function autoResume() {
+  let why = null; try { why = sessionStorage.getItem('sesOto'); sessionStorage.removeItem('sesOto'); } catch (e) {}
+  if (!why || !saved || saved.i >= ITEMS.length) return false;
+  Object.assign(state, { i: saved.i, env: saved.env, firstEnv: saved.firstEnv, results: saved.results || [] });
+  card();
+  document.getElementById('out').innerHTML = `<div class="res ok"><b>${why === 'sagir' ? 'Mikrofon yenilendi' : 'Hazır'}</b><p>Şimdi mikrofona bas ve söyle.</p></div>`;
+  return true;
+}
+const route = () => location.hash === '#ozet' ? summary() : (autoResume() || intro());
 window.addEventListener('hashchange', route);
 route();
 }
