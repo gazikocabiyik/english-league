@@ -72,18 +72,18 @@ const ITEMS = [
   {pic:'💧', c:['Can I have some water, please?','Can I have a water, please?','Can I have some waters, please?','Give me water.'], k:['water'], t:0},
   {pic:'🏥', c:['Where is the hospital?','Where is hospital?','Where are the hospital?','Where the hospital is?'], k:['hospital'], t:1},
   {pic:'🚻', c:['Where is the toilet?','Where is toilet?','Where are the toilets is?','Where toilet?'], k:['toilet'], t:0},
-  {pic:'👩‍🍳', c:['My mother is a cook. She cooks every day.','My mother is a cook. He cooks every day.','My mother is a cook. She cook every day.','My mother is cook. She cooks every day.'], k:['cook'], t:0},
-  {pic:'👨‍🏫', c:['My father is a teacher. He works at a school.','My father is a teacher. She works at a school.','My father is a teacher. He work at a school.','My father is teacher. He works in school.'], k:['teacher'], t:2},
-  {pic:'⚽', c:['I play football on Saturdays.','I play football in Saturdays.','I am play football on Saturdays.','I plays football on Saturdays.'], k:['football'], t:0},
-  {pic:'🎂', c:['My birthday is in May.','My birthday is on May.','My birthday is at May.','My birthday May.'], k:['may'], t:0},
+  {pic:'👩‍🍳', c:['My mother is a cook. She cooks every day.','My mother is a cook. He cooks every day.','My mother is a cook. She cook every day.','My mother is cook. She cooks every day.'], k:['mother','cook'], t:0},
+  {pic:'👨‍🏫', c:['My father is a teacher. He works at a school.','My father is a teacher. She works at a school.','My father is a teacher. He work at a school.','My father is teacher. He works in school.'], k:['father','teacher'], t:2},
+  {pic:'⚽', c:['I play football on Saturdays.','I play football in Saturdays.','I am play football on Saturdays.','I plays football on Saturdays.'], k:['football','saturday'], t:0},
+  {pic:'🎂', c:['My birthday is in May.','My birthday is on May.','My birthday is at May.','My birthday May.'], k:['birthday','may'], t:0},
   {pic:'⏰', c:['I get up at seven o\'clock.','I get up in seven o\'clock.','I gets up at seven o\'clock.','I am get up at seven o\'clock.'], k:['seven'], t:0},
   {pic:'🐱', c:['She has a cat.','She have a cat.','He has a cat.','She has cat.'], k:['cat'], t:1},
-  {pic:'🌧️', c:['It is raining today.','It raining today.','It is rain today.','It rains today.'], k:['today'], t:0},
-  {pic:'🚌', c:['I go to school by bus.','I go to school with bus.','I go school by bus.','I goes to school by bus.'], k:['bus'], t:0},
-  {pic:'🎸', c:['He can play the guitar.','He can plays the guitar.','She can play the guitar.','He can play guitar.'], k:['guitar'], t:2},
-  {pic:'📚', c:['There are three books on the table.','There is three books on the table.','There are three book on the table.','There are three books in the table.'], k:['books'], t:0},
+  {pic:'🌧️', c:['It is raining today.','It raining today.','It is rain today.','It rains today.'], k:['rain','today'], t:0},
+  {pic:'🚌', c:['I go to school by bus.','I go to school with bus.','I go school by bus.','I goes to school by bus.'], k:['school','bus'], t:0},
+  {pic:'🎸', c:['He can play the guitar.','He can plays the guitar.','She can play the guitar.','He can play guitar.'], k:['can','play','guitar'], t:2},
+  {pic:'📚', c:['There are three books on the table.','There is three books on the table.','There are three book on the table.','There are three books in the table.'], k:['three','books','table'], t:0},
   {pic:'🍕', c:['I would like a pizza, please.','I would like pizza, please.','I like a pizza, please.','I would likes a pizza, please.'], k:['pizza'], t:0},
-  {pic:'🏃', c:['He is running in the park.','He running in the park.','He is run in the park.','She is running in the park.'], k:['park'], t:0},
+  {pic:'🏃', c:['He is running in the park.','He running in the park.','He is run in the park.','She is running in the park.'], k:['run','park'], t:0},
   {pic:'😴', c:['I am tired.','I tired.','I am tiring.','I have tired.'], k:['tir'], t:1},
   {pic:'🎈', c:['How old are you?','How old you are?','How many old are you?','How old is you?'], k:['old'], t:0},
   {pic:'🎬', c:['Let\'s go to the cinema.','Let\'s go cinema.','Let\'s going to the cinema.','Let\'s go at the cinema.'], k:['cinema'], t:0},
@@ -104,6 +104,7 @@ const NUM = {'0':'zero','1':'one','2':'two','3':'three','4':'four','5':'five','6
 function norm(s) {
   return String(s).toLowerCase().replace(/(\d{1,2})[:.]00/g, '$1 o\'clock').replace(/’/g, "'")
     .replace(/\b(\d{1,2})\b/g, (m, d) => NUM[d] || d).replace(/o'clock|oclock/g, 'oclock')
+    .replace(/\b(it|he|she|that|there|where|what)'s\b/g, '$1 is').replace(/\bi'm\b/g, 'i am').replace(/\b(you|we|they)'re\b/g, '$1 are')
     .replace(/let's|lets/g, 'lets').replace(/[^a-z' ]+/g, ' ').replace(/'/g, '').trim().split(/\s+/).filter(Boolean);
 }
 function lev(a, b) {
@@ -123,7 +124,7 @@ function wordDist(a, b) {
   return d[a.length][b.length];
 }
 const NEG = new Set(['cant','cannot','dont','doesnt','isnt','arent','wont','not','never','no']);
-const near = (a, b) => a === b || lev(a, b) / Math.max(a.length, b.length) <= 0.45;
+const near = (a, b) => a === b || lev(a, b) / Math.max(a.length, b.length) <= 0.35;
 // Kapalı seçenek eşleştirme: en yakın aday; anahtar kelime yoksa, olumsuzluk eklendiyse ya da benzerlik düşükse "belirsiz" (tekrar söyle)
 function match(heardList, cands, keys = []) {
   let best = { idx: -1, score: 0 }, second = 0, why = '';
@@ -143,8 +144,10 @@ function match(heardList, cands, keys = []) {
 }
 
 // --- Bulut (Supabase REST, yalnız ekleme)
-const VER = 'v2'; // kayıtlarda tur ayırmak için oturum kimliğinin başına eklenir (ilk tur: önek yok)
-const sid = VER + '-' + (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36);
+const VER = 'v3'; // kayıtlarda tur ayırmak için oturum kimliğinin başına eklenir (ilk tur: önek yok)
+const SAVE = 'sesIlerleme';
+const saved = (() => { try { return JSON.parse(sessionStorage.getItem(SAVE)); } catch (e) { return null; } })();
+const sid = saved && saved.sid || VER + '-' + (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)).slice(0, 36);
 async function send(row) {
   try {
     const r = await fetch(`${CLOUD.url}/rest/v1/${CLOUD.table}`, { method: 'POST', headers: { apikey: CLOUD.key, Authorization: 'Bearer ' + CLOUD.key, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
@@ -155,7 +158,14 @@ async function send(row) {
 
 // --- Akış
 const state = { i: 0, env: 'sessiz', results: [], saved: 0, unsaved: 0, attempt: 0 };
-let rec = null, listening = false, token = 0, starting = false;
+let rec = null, listening = false, token = 0, starting = false, stuck = 0, evlog = [];
+function keep() { try { sessionStorage.setItem(SAVE, JSON.stringify({ sid, i: state.i, env: state.env, firstEnv: state.firstEnv, results: state.results })); } catch (e) {} }
+function forget() { try { sessionStorage.removeItem(SAVE); } catch (e) {} }
+// Tek tanıyıcı: iPhone her kartta yeni tanıyıcı açılınca ikincisini kesebiliyor
+function getRec() {
+  if (!rec) { rec = new SR(); rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false; }
+  return rec;
+}
 
 function setTop(label, pct) { stepEl.textContent = label; prog.style.width = pct + '%'; }
 
@@ -176,12 +186,17 @@ function intro() {
     <button class="mic" id="go">Başla</button>
     <p class="info">Ses kaydedilmez, ismin sorulmaz. Telefonun ses tanıması (Android'de Google) sesini anında yazıya çevirir; biz yalnız sonucu, ortamı ve telefon türünü isimsiz olarak saklarız.</p>`;
   app.querySelectorAll('.choice').forEach(b => b.onclick = () => { state.env = b.dataset.env; app.querySelectorAll('.choice').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-  document.getElementById('go').onclick = () => { state.firstEnv = state.env; card(); };
+  document.getElementById('go').onclick = () => { forget(); state.firstEnv = state.env; card(); };
+  if (saved && saved.i > 0 && saved.i < ITEMS.length) {
+    const b = document.createElement('button'); b.className = 'mic'; b.textContent = `Kaldığın yerden devam et (${saved.i + 1}. kart)`;
+    b.onclick = () => { Object.assign(state, { i: saved.i, env: saved.env, firstEnv: saved.firstEnv, results: saved.results || [] }); card(); };
+    document.getElementById('go').before(b);
+  }
 }
 
 function card() {
   const it = ITEMS[state.i], target = it.c[it.t];
-  state.attempt = 0;
+  state.attempt = 0; keep();
   setTop(`${state.i + 1} / ${ITEMS.length}`, state.i / ITEMS.length * 100);
   app.innerHTML = `
     <div class="scene" aria-hidden="true">${it.pic}</div>
@@ -199,35 +214,45 @@ function card() {
 function listen() {
   const it = ITEMS[state.i], mic = document.getElementById('mic'), live = document.getElementById('live'), out = document.getElementById('out');
   out.innerHTML = ''; live.textContent = '';
-  drop();
-  const my = ++token, idx = state.i;
-  rec = new SR();
-  rec.lang = 'en-US'; rec.interimResults = true; rec.maxAlternatives = 3; rec.continuous = false;
-  const t0 = performance.now(); let got = null, err = null;
+  const my = ++token, idx = state.i, r = getRec();
   const stale = () => my !== token || idx !== state.i;
-  rec.onresult = e => {
+  const t0 = performance.now(); let got = null, err = null, began = false, done = false;
+  const timers = [], ev = n => { if (!stale() && evlog.length < 12) evlog.push(n + '@' + Math.round(performance.now() - t0)); };
+  evlog = [];
+  r.onstart = () => { ev('start'); if (!stale()) began = true; };
+  r.onaudiostart = () => ev('audio'); r.onspeechstart = () => ev('speech'); r.onspeechend = () => ev('speechend');
+  r.onresult = e => {
     if (stale()) return;
-    const r = e.results[e.results.length - 1];
-    live.textContent = Array.from(e.results).map(x => x[0].transcript).join(' ');
-    if (r.isFinal) got = Array.from(r).map(a => a.transcript);
+    began = true;
+    const x = e.results[e.results.length - 1];
+    live.textContent = Array.from(e.results).map(y => y[0].transcript).join(' ');
+    if (x.isFinal) got = Array.from(x).map(a => a.transcript);
   };
-  rec.onerror = e => { if (!stale()) err = e.error; };
-  rec.onend = () => {
-    if (stale()) return;
+  r.onerror = e => { ev('error:' + e.error); if (!stale()) err = e.error; };
+  r.onend = () => { ev('end'); if (!stale()) end(); };
+  // Bekçi: tanıyıcı hiç başlamazsa ya da bitmezse ekran "Dinliyorum"da kalmasın
+  timers.push(setTimeout(() => { if (!stale() && !done && !began) { err = err || 'takildi'; try { r.abort(); } catch (e) {} end(); } }, 4000));
+  timers.push(setTimeout(() => { if (!stale() && !done) { try { r.stop(); } catch (e) {} timers.push(setTimeout(() => { if (!stale() && !done) { err = err || 'takildi'; end(); } }, 2000)); } }, 15000));
+  function end() {
+    if (done) return; done = true; timers.forEach(clearTimeout);
     starting = false; mic.disabled = false;
     listening = false; mic.classList.remove('on'); mic.textContent = '🎤 Tekrar dene';
     const ms = Math.round(performance.now() - t0);
-    if (err === 'aborted' && !got) {
-      out.innerHTML = `<div class="res bad"><b>Telefon dinlemeyi kesti</b><p>Bu deneme sayılmadı. Bir saniye bekleyip mikrofona tekrar bas.</p></div>`;
-      record({ heard: '', alts: [], chosen: null, ok: null, err: 'aborted', ms }, true);
+    if (!got && live.textContent) got = [live.textContent];
+    if (!got && (err === 'aborted' || err === 'takildi')) {
+      stuck++;
+      out.innerHTML = stuck < 2
+        ? `<div class="res bad"><b>Telefon dinlemeyi kesti</b><p>Bu deneme sayılmadı. Bir saniye bekleyip mikrofona tekrar bas.</p></div>`
+        : `<div class="res bad"><b>Ses tanıma bu telefonda takıldı</b><p>Sayfayı yenile (adres çubuğundaki ↻). Açılınca "Kaldığın yerden devam et"e bas, bu karttan sürersin.</p></div>`;
+      record({ heard: '', alts: evlog, chosen: null, ok: null, err: err, ms }, true);
       return;
     }
+    stuck = 0;
     state.attempt++;
-    if (!got && live.textContent) got = [live.textContent];
     if (!got) {
       const msg = err === 'not-allowed' || err === 'service-not-allowed' ? 'Mikrofon izni verilmedi. Tarayıcının adres çubuğundaki kilit simgesinden mikrofona izin ver.' : err === 'network' ? 'İnternet bağlantısı yok ya da ses tanıma sunucusuna ulaşılamadı.' : err === 'no-speech' || !err ? 'Bir şey duyamadım. Telefona biraz daha yakın konuş.' : 'Ses tanıma hata verdi: ' + err;
       out.innerHTML = `<div class="res bad"><b>Duyulmadı</b><p>${esc(msg)}</p></div>`;
-      record({ heard: '', alts: [], chosen: null, ok: false, err: err || 'no-speech', ms }, true);
+      record({ heard: '', alts: evlog, chosen: null, ok: false, err: err || 'no-speech', ms }, true);
       return;
     }
     const m = match(got, it.c, it.k), ok = m.idx === it.t;
@@ -238,19 +263,19 @@ function listen() {
       <div class="row"><button class="mic" id="nx" style="margin-top:12px">Sonraki</button></div>`;
     record({ heard: got[0], alts: got.slice(1), chosen: m.idx < 0 ? null : it.c[m.idx], ok, err: null, ms, score: Math.round(m.score * 100) });
     document.getElementById('nx').onclick = next;
-  };
+  }
   starting = true; mic.disabled = true;
-  setTimeout(() => { if (my === token) { starting = false; mic.disabled = false; } }, 600);
-  try { rec.start(); listening = true; mic.classList.add('on'); mic.textContent = '⏹ Dinliyorum… bitince bas'; }
-  catch (e) { starting = false; mic.disabled = false; out.innerHTML = `<div class="res bad"><b>Başlatılamadı</b><p>${esc(e.message)}</p></div>`; }
+  timers.push(setTimeout(() => { if (my === token) { starting = false; mic.disabled = false; } }, 600));
+  try { r.start(); listening = true; mic.classList.add('on'); mic.textContent = '⏹ Dinliyorum… bitince bas'; }
+  catch (e) { err = 'takildi'; try { r.abort(); } catch (x) {} end(); }
 }
-function stop() { if (rec && listening) { try { rec.stop(); } catch (e) {} } }
-function drop() { token++; if (rec) { try { rec.abort(); } catch (e) {} } rec = null; listening = false; starting = false; }
+function stop() { if (rec && listening) { evlog.push('stop@bas'); try { rec.stop(); } catch (e) {} } }
+function drop() { token++; if (rec && listening) { try { rec.abort(); } catch (e) {} } listening = false; starting = false; }
 
 function record(r, failed) {
   const it = ITEMS[state.i];
   const row = { session_id: sid, item: state.i + 1, target: it.c[it.t], target_is_error: it.t > 0, heard: r.heard, alts: r.alts, chosen: r.chosen, ok: r.ok, score: r.score ?? null, env: state.env, device, browser, err: r.err, ms: r.ms, attempt: state.attempt, supported: true };
-  if (r.err !== 'aborted' && (state.attempt <= 1 || r.err === 'atlandi')) state.results[state.i] = row; // ilk deneme sayılır
+  if (r.err !== 'aborted' && r.err !== 'takildi' && (state.attempt <= 1 || r.err === 'atlandi')) state.results[state.i] = row; // ilk deneme sayılır
   send(row);
 }
 
@@ -276,6 +301,7 @@ function halfway() {
 }
 
 function finish() {
+  forget();
   setTop('Bitti', 100);
   const rs = state.results.filter(r => r && r.err !== 'atlandi'), ok = rs.filter(r => r.ok).length;
   app.innerHTML = `<h2>Teşekkürler!</h2>
@@ -317,7 +343,7 @@ async function load(tok) {
     rows = await r.json();
   } catch (e) { app.innerHTML = `<h2>Öğretmen özeti</h2><p>${esc(e.message)}</p>`; return; }
   // ilk denemeler
-  const first = new Map(); rows.forEach(r => { if (r.item > 0 && r.err !== 'aborted') { const k = r.session_id + ':' + r.item; if (!first.has(k)) first.set(k, r); } });
+  const first = new Map(); rows.forEach(r => { if (r.item > 0 && r.err !== 'aborted' && r.err !== 'takildi') { const k = r.session_id + ':' + r.item; if (!first.has(k)) first.set(k, r); } });
   const fr = [...first.values()].filter(r => r.err !== 'atlandi');
   const sessions = new Set(rows.map(r => r.session_id));
   const unsupported = rows.filter(r => r.supported === false).length;
